@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fullscreen keyboard lock</title>
+    <style>
+      html {
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        color-scheme: light dark;
+      }
+      body {
+        max-width: 50rem;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+      }
+      button {
+        font: inherit;
+        padding: 0.4rem 0.9rem;
+      }
+      .support {
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        background: light-dark(#fde2e2, #511);
+      }
+      .support.yes {
+        background: light-dark(#dff5e3, #143);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: center;
+      }
+      .stage {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        background: light-dark(#f4f4f4, #222);
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .stage:fullscreen {
+        border-radius: 0;
+        padding: 2rem;
+      }
+      .stage-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .exit-button {
+        display: none;
+      }
+      .stage:fullscreen .exit-button {
+        display: block;
+      }
+      .status {
+        font-weight: bold;
+      }
+      .log {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        min-height: 10rem;
+        max-height: 20rem;
+        overflow-y: auto;
+      }
+      .stage:fullscreen .log {
+        max-height: none;
+        flex: 1;
+      }
+      .log li {
+        padding: 0.2rem 0;
+        border-bottom: 1px solid light-dark(#ddd, #333);
+      }
+      .log .prevented {
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Fullscreen keyboard lock</h1>
+    <p>
+      <code>element.requestFullscreen({ keyboardLock: "browser" })</code> asks
+      the browser to pass key presses it would normally handle itself (like
+      <kbd>Esc</kbd>, <kbd>Ctrl/⌘</kbd>+<kbd>W</kbd>,
+      <kbd>Ctrl/⌘</kbd>+<kbd>T</kbd>, <kbd>Ctrl/⌘</kbd>+<kbd>N</kbd>) to the
+      page instead.
+      <a
+        href="https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen#keyboard_locking"
+        >MDN docs</a
+      >.
+    </p>
+    <p class="support"></p>
+    <p>
+      Enter fullscreen, then try some browser shortcuts. Compare with and
+      without keyboard lock. With keyboard lock, you can usually exit by
+      <strong>holding</strong> <kbd>Esc</kbd>.
+    </p>
+
+    <div class="controls">
+      <label>
+        <code>keyboardLock</code>:
+        <select class="lock-mode">
+          <option value="browser" selected>"browser"</option>
+          <option value="none">"none"</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" class="prevent-default" checked />
+        Call <code>preventDefault()</code> on keydown
+      </label>
+      <button class="enter-button">Enter fullscreen</button>
+    </div>
+
+    <div class="stage">
+      <div class="stage-header">
+        <span class="status">Not fullscreen</span>
+        <button class="exit-button">Exit fullscreen</button>
+      </div>
+      <ul class="log"></ul>
+    </div>
+
+    <script type="module">
+      const stage = document.querySelector('.stage');
+      const status = document.querySelector('.status');
+      const log = document.querySelector('.log');
+      const lockMode = document.querySelector('.lock-mode');
+      const preventDefaultInput = document.querySelector('.prevent-default');
+      const supportEl = document.querySelector('.support');
+      let currentLockMode = 'none';
+
+      // Feature detect: the options dictionary is read before the call is
+      // rejected, so calling on a disconnected element reveals whether
+      // keyboardLock is understood, without entering fullscreen.
+      {
+        let supported = false;
+        document
+          .createElement('div')
+          .requestFullscreen({
+            get keyboardLock() {
+              supported = true;
+              return 'none';
+            },
+          })
+          .catch(() => {});
+
+        supportEl.classList.toggle('yes', supported);
+        supportEl.textContent = supported
+          ? '✅ This browser supports the keyboardLock option.'
+          : '❌ This browser ignores the keyboardLock option, so keyboard lock won\'t be active.';
+      }
+
+      function addLogEntry(text, className = '') {
+        const li = document.createElement('li');
+        li.textContent = text;
+        li.className = className;
+        log.prepend(li);
+        while (log.children.length > 200) log.lastElementChild.remove();
+      }
+
+      function describeKey(event) {
+        const parts = [];
+        if (event.ctrlKey) parts.push('Ctrl');
+        if (event.metaKey) parts.push('Meta');
+        if (event.altKey) parts.push('Alt');
+        if (event.shiftKey) parts.push('Shift');
+        if (!['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) {
+          parts.push(event.key === ' ' ? 'Space' : event.key);
+        }
+        return `${parts.join('+')}  (code: ${event.code}${event.repeat ? ', repeat' : ''})`;
+      }
+
+      document.querySelector('.enter-button').addEventListener('click', async () => {
+        const keyboardLock = lockMode.value;
+        try {
+          await stage.requestFullscreen({ keyboardLock });
+          currentLockMode = keyboardLock;
+          addLogEntry(`Entered fullscreen with keyboardLock: "${keyboardLock}"`);
+        } catch (error) {
+          addLogEntry(`requestFullscreen failed: ${error.name}: ${error.message}`);
+        }
+      });
+
+      document.querySelector('.exit-button').addEventListener('click', () => {
+        document.exitFullscreen();
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+          status.textContent = `Fullscreen (keyboardLock: "${currentLockMode}") — press some keys`;
+        } else {
+          status.textContent = 'Not fullscreen';
+          addLogEntry('Exited fullscreen');
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        // Only interfere with keys while in fullscreen.
+        if (!document.fullscreenElement) return;
+
+        const prevent = preventDefaultInput.checked;
+        if (prevent) event.preventDefault();
+
+        addLogEntry(
+          `keydown: ${describeKey(event)}${prevent ? ' — default prevented' : ''}`,
+        );
+      });
+    </script>
+  </body>
