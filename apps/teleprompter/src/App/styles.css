@@ -11,3 +11,8 @@ body {
 .edit {
   padding: 16px;
 }
+
+.edit-option {
+  display: block;
+  margin: 8px 0;
+}

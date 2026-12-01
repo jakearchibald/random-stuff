@@ -34,3 +34,38 @@
     background: rgb(255 255 255 / 15%);
   }
 }
+
+::highlight(prompter-spoken) {
+  color: rgb(255 255 255 / 45%);
+}
+
+.prompter-speech-status {
+  position: fixed;
+  bottom: 20px;
+  left: 30px;
+  font-size: 20px;
+  color: white;
+  background: rgb(0 0 0 / 60%);
+  padding: 6px 14px;
+  border-radius: 8px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: gray;
+  }
+}
+
+.prompter-speech-status-listening::before {
+  background: #e33;
+}
+
+.prompter-speech-status-error {
+  color: #f88;
+}
