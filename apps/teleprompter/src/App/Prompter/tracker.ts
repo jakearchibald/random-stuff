@@ -7,6 +7,11 @@
  * the current position, with fuzzy word comparison. That copes with misheard
  * words, dropped/added words, and minor paraphrasing. Ad-libbed speech simply
  * fails to match, leaving the position where it was.
+ *
+ * A word on one side can also match several consecutive words on the other
+ * side joined together. This handles compound words and identifiers, such as
+ * "customElementRegistry" in the script being heard as "custom element
+ * registry", or "java script" in the script being heard as "javascript".
  */
 
 /** Number of recent spoken words to align against the script. */
@@ -25,6 +30,17 @@ const MIN_MATCHES = 3;
 const MIN_SCORE = 5;
 /** Small penalty per word of distance, preferring nearby matches on ties. */
 const DISTANCE_PENALTY = 0.02;
+/**
+ * Maximum number of words that can be joined to match a single word. Spoken
+ * joins can't be longer than the tail anyway.
+ */
+const MAX_JOIN = TAIL_LENGTH;
+/**
+ * Joined words are long, so a ratio-based similarity is lenient with them
+ * (e.g. an extra 9-letter word on a 31-letter identifier still scores 0.78).
+ * Use a stricter threshold so joins don't swallow neighbouring words.
+ */
+const JOIN_SIMILARITY_THRESHOLD = 0.85;
 
 const symbolWords: Record<string, string> = {
   '&': ' and ',
@@ -105,39 +121,69 @@ export function findPosition(
 
   for (let i = 1; i < rows; i++) {
     for (let j = 1; j < cols; j++) {
+      const index = i * cols + j;
+      let value = 0;
+      let valueMatches = 0;
+      let endsInMatch = false;
+
+      const consider = (from: number, add: number, addMatches: number) => {
+        const candidate = score[from] + add;
+        if (candidate > value) {
+          value = candidate;
+          valueMatches = matches[from] + addMatches;
+          endsInMatch = addMatches > 0;
+        }
+      };
+
+      // Gaps: an extra spoken word, or a skipped script word.
+      consider((i - 1) * cols + j, GAP_PENALTY, 0);
+      consider(i * cols + (j - 1), GAP_PENALTY, 0);
+
+      // One-to-one word comparison.
       const isMatch =
         wordSimilarity(tail[i - 1], script[start + j - 1]) >=
         SIMILARITY_THRESHOLD;
-      const diagIndex = (i - 1) * cols + (j - 1);
-      const upIndex = (i - 1) * cols + j;
-      const leftIndex = i * cols + (j - 1);
+      consider(
+        (i - 1) * cols + (j - 1),
+        isMatch ? MATCH_SCORE : MISMATCH_PENALTY,
+        isMatch ? 1 : 0,
+      );
 
-      const diag =
-        score[diagIndex] + (isMatch ? MATCH_SCORE : MISMATCH_PENALTY);
-      const up = score[upIndex] + GAP_PENALTY;
-      const left = score[leftIndex] + GAP_PENALTY;
-      const value = Math.max(0, diag, up, left);
-      const index = i * cols + j;
+      // Several spoken words joined, against one script word, and vice versa.
+      // These score as if both sides had been split the same way, so
+      // "customElementRegistry" is as good a match for "custom element
+      // registry" as the spaced-out version.
+      for (let k = 2; k <= MAX_JOIN; k++) {
+        if (i - k >= 0) {
+          const joined = tail.slice(i - k, i).join('');
+          if (
+            wordSimilarity(joined, script[start + j - 1]) >=
+            JOIN_SIMILARITY_THRESHOLD
+          ) {
+            consider((i - k) * cols + (j - 1), MATCH_SCORE * k, k);
+          }
+        }
+        if (j - k >= 0) {
+          const joined = script.slice(start + j - k, start + j).join('');
+          if (
+            wordSimilarity(tail[i - 1], joined) >= JOIN_SIMILARITY_THRESHOLD
+          ) {
+            consider((i - 1) * cols + (j - k), MATCH_SCORE * k, k);
+          }
+        }
+      }
 
       score[index] = value;
-      if (value === 0) {
-        matches[index] = 0;
-      } else if (value === diag) {
-        matches[index] = matches[diagIndex] + (isMatch ? 1 : 0);
-      } else if (value === up) {
-        matches[index] = matches[upIndex];
-      } else {
-        matches[index] = matches[leftIndex];
-      }
+      matches[index] = valueMatches;
 
       // Only consider alignments that reach (nearly) the most recent spoken
       // word, since that's where the speaker is now.
-      if (i < rows - 2 || !isMatch) continue;
+      if (i < rows - 2 || !endsInMatch) continue;
 
       const position = start + j;
       const adjusted = value - Math.abs(position - cursor) * DISTANCE_PENALTY;
       if (!best || adjusted > best.score) {
-        best = { score: adjusted, matches: matches[index], end: position };
+        best = { score: adjusted, matches: valueMatches, end: position };
       }
     }
   }
