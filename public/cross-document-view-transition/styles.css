@@ -238,24 +238,20 @@ html:active-view-transition-type(cat-to-cat) {
   }
 
   &::view-transition-old(main) {
-    animation:
-      90ms var(--exit-easing) both fade-out,
-      350ms var(--exit-easing) both slide-out;
+    animation: 200ms var(--exit-easing) both slide-out;
   }
 
   &::view-transition-new(main) {
-    animation:
-      90ms 210ms ease both fade-in,
-      350ms ease both slide-in;
+    animation: 300ms 100ms ease both slide-in;
   }
 }
 
 html:active-view-transition-type(forwards) {
-  --slide-offset: 250px;
+  --slide-offset: 60px;
 }
 
 html:active-view-transition-type(backwards) {
-  --slide-offset: -250px;
+  --slide-offset: -60px;
 }
 
 @keyframes sink-away {
@@ -275,27 +271,17 @@ html:active-view-transition-type(backwards) {
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
 @keyframes slide-out {
   to {
     translate: calc(var(--slide-offset) * -1) 0;
+    opacity: 0;
   }
 }
 
 @keyframes slide-in {
   from {
     translate: var(--slide-offset) 0;
+    opacity: 0;
   }
 }
 
