@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kimi – Cross-document view transitions</title>
+    <!-- Don't render until the picture has parsed, so pagereveal can add the placeholder. -->
+    <link rel="expect" href="#cat-pic" blocking="render" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script src="../script.js"></script>
+  </head>
+  <body>
+    <header><a href="../">Some cats</a></header>
+    <main class="cat-page">
+      <div class="cat-pic-wrap">
+        <img
+          id="cat-pic"
+          src="images/kimi-430.avif"
+          srcset="images/kimi-280.avif 280w, images/kimi-430.avif 430w, images/kimi-600.avif 600w, images/kimi-860.avif 860w"
+          sizes="(width < 700px) min(430px, 100vw - 62px), min(430px, 40vw)"
+          alt="Kimi, a black cat, sitting in a cardboard box"
+          width="860"
+          height="782"
+        />
+      </div>
+      <div class="cat-text">
+        <h1>Kimi</h1>
+        <p>
+          Kitten savannah so cheetah but malkin. Sphynx manx yet ragdoll tabby
+          so munchkin, and ocicat. Scottish fold siberian for ocelot, for kitten
+          so tabby. Munchkin lion persian, and munchkin cheetah jaguar. His
+          brother is <a href="../senna/">Senna</a>.
+        </p>
+        <p>
+          Balinese egyptian mau but american shorthair leopard. Himalayan bobcat
+          so leopard havana brown, cornish rex but mouser so american bobtail.
+          Balinese donskoy. American bobtail maine coon but bobcat so ocelot yet
+          devonshire rex jaguar.
+        </p>
+        <p>
+          Lion siamese, panther for donskoy american bobtail so birman. Persian
+          savannah, manx singapura mouser so grimalkin and american shorthair.
+          Donskoy scottish fold. Russian blue malkin for norwegian forest yet
+          tom yet ocicat.
+        </p>
+      </div>
+    </main>
+  </body>
+</html>
