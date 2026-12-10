@@ -1,27 +1,7 @@
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
 html {
-  /* For cat page parts animating out: the start of `ease` (a slight ease-in), but no ease-out,
-     so they leave without slowing down. */
-  --exit-easing: cubic-bezier(0.25, 0.1, 1, 1);
-  /* For things arriving: the end of `ease`, but no ease-in, so they arrive at speed and settle. */
-  --enter-easing: cubic-bezier(0, 0, 0.25, 1);
-  /* How far the cat picture and text move as they come and go: sideways when they're side by
-     side, vertically when the picture is above the text. */
-  --pic-nudge: -60px 0;
-  --text-nudge: 60px 0;
   font-family: system-ui, sans-serif;
   background: #f1f1f1;
   color: #222;
-
-  @media (width < 700px) {
-    --pic-nudge: 0 -60px;
-    --text-nudge: 0 60px;
-  }
 }
 
 body {
@@ -29,11 +9,6 @@ body {
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
-}
-
-/* Cat pages don't scroll as a whole; the white panel scrolls instead. */
-html:has(.cat-page) body {
-  height: 100dvh;
 }
 
 img {
@@ -45,8 +20,6 @@ img {
 header {
   background: #ff8400;
   padding: 1.2rem 1.5rem;
-  /* Identical on every page, so keep it out of the root crossfade */
-  view-transition-name: header;
 
   a {
     color: white;
@@ -69,10 +42,9 @@ header {
     padding: 0;
     display: grid;
     gap: 2rem;
-    grid-template-columns: 1fr 1fr;
 
-    @media (width < 600px) {
-      grid-template-columns: 1fr;
+    @media (width >= 600px) {
+      grid-template-columns: 1fr 1fr;
     }
   }
 
@@ -97,26 +69,32 @@ header {
 
 .cat-page {
   --pic-inset: 31px;
-  --pic-width: min(430px, 40vw);
-  /* The picture and text are centred as a group of about this width */
-  --layout-width: 1040px;
-  --pic-left: max(var(--pic-inset), (100vw - var(--layout-width)) / 2);
+  /* Percentages here are of the page width (they're only used in widths and margins) */
+  --pic-width: min(430px, 100% - 2 * var(--pic-inset));
+  --pic-left: calc((100% - var(--pic-width)) / 2);
   /* How far the picture overlaps the white panel */
   --overlap: 45px;
-  position: relative;
-  min-height: 0;
+  /* The picture and the white panel share a single grid cell, so the panel stretches to at least
+     the height of the picture (and the viewport), and the page scrolls if the text is longer. */
+  display: grid;
 
-  @media (width < 700px) {
-    --pic-width: min(430px, 100vw - 2 * var(--pic-inset));
-    --pic-left: calc((100vw - var(--pic-width)) / 2);
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  /* Side by side, centred as a group of about --layout-width */
+  @media (width >= 700px) {
+    --pic-width: min(430px, 40%);
+    --layout-width: 1040px;
+    --pic-left: max(var(--pic-inset), (100% - var(--layout-width)) / 2);
   }
 }
 
 .cat-pic-wrap {
-  position: absolute;
-  top: var(--pic-inset);
-  left: var(--pic-left);
+  align-self: start;
+  margin: var(--pic-inset) 0 var(--pic-inset) var(--pic-left);
   width: var(--pic-width);
+  position: relative;
   z-index: 1;
   display: grid;
 
@@ -132,21 +110,19 @@ header {
 }
 
 .cat-text {
-  position: absolute;
-  /* Runs to the right edge, however wide the window is */
-  inset: 0 0 0 calc(var(--pic-left) + var(--pic-width) - var(--overlap));
-  box-sizing: border-box;
-  overflow-y: auto;
+  /* Starts a little above the bottom of the picture */
+  margin-top: calc(
+    var(--pic-inset) + var(--pic-width) * 982 / 1080 - var(--overlap)
+  );
   background: white;
-  padding: 49px 40px 49px 80px;
+  padding: 80px 1.5rem 2rem;
   line-height: 1.5;
 
-  @media (width < 700px) {
-    inset: calc(
-        var(--pic-inset) + var(--pic-width) * 982 / 1080 - var(--overlap)
-      )
-      0 0 0;
-    padding: 80px 1.5rem 2rem;
+  @media (width >= 700px) {
+    /* Starts a little before the right of the picture, and runs to the right edge, however wide
+       the window is */
+    margin: 0 0 0 calc(var(--pic-left) + var(--pic-width) - var(--overlap));
+    padding: 49px 40px 49px 80px;
   }
 
   & > * {
@@ -159,12 +135,65 @@ header {
   }
 }
 
-/* Index ↔ cat: the menu sinks away, while the cat picture comes in from a little to the left and
-   the text from a little to the right (from above and below in the narrow layout).
-   The way back mirrors that: the cat parts leave first (quicker, accelerating with --exit-easing),
-   then the menu rises (decelerating with --enter-easing). Everything else uses `ease`.
+/* ---- View transitions ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* Parts leaving use 200ms with --exit-easing: the start of `ease` (a slight ease-in), but no
+   ease-out, so they leave without slowing down.
+   Parts arriving use 300ms with `ease`, starting 100ms in, once the leaving parts are mostly gone.
    Out-animations have their own keyframes rather than `animation-direction: reverse`, which would
    also reverse the easing. */
+html {
+  --exit-easing: cubic-bezier(0.25, 0.1, 1, 1);
+}
+
+/* Identical on every page, so keep it out of the root animation */
+header {
+  view-transition-name: header;
+}
+
+/* If the header is scrolled out of view, don't capture it. Each page adds this type for its own
+   state, so the header can be missing from the old state, the new state, or both. */
+html:active-view-transition-type(header-out-of-view) header {
+  view-transition-name: none;
+}
+
+/* Bottom to top. The menu is always underneath the cat page parts, whichever way we're going,
+   and the header is always on top. */
+::view-transition-group(cat-menu) {
+  z-index: 1;
+}
+
+::view-transition-group(cat-text) {
+  z-index: 2;
+}
+
+::view-transition-group(cat-pic) {
+  z-index: 3;
+}
+
+::view-transition-group(header) {
+  z-index: 4;
+}
+
+/* If the header is only in one of the states, it slides up out of view, or down into view. */
+::view-transition-old(header):only-child {
+  animation: 200ms var(--exit-easing) both header-out;
+}
+
+::view-transition-new(header):only-child {
+  animation: 300ms 100ms ease both header-in;
+}
+
+/* Index ↔ cat: the menu sinks away, while the cat picture comes in from a little to the left and
+   the text from a little to the right (or from above and below, when the picture is above the
+   text).
+   The way back mirrors that, with the menu rising back up. */
 html:active-view-transition-type(index-to-cat, cat-to-index) {
   /* Captured separately so it scales around its own centre, not the page's */
   .cat-menu ul {
@@ -185,17 +214,22 @@ html:active-view-transition-type(index-to-cat, cat-to-index) {
     animation: none;
   }
 
-  /* The menu is always underneath the cat page parts, whichever way we're going */
-  &::view-transition-group(cat-menu) {
-    z-index: 0;
+  &::view-transition-group(cat-pic) {
+    --offset: 0 -60px;
   }
 
   &::view-transition-group(cat-text) {
-    z-index: 1;
+    --offset: 0 60px;
   }
 
-  &::view-transition-group(cat-pic) {
-    z-index: 2;
+  @media (width >= 700px) {
+    &::view-transition-group(cat-pic) {
+      --offset: -60px 0;
+    }
+
+    &::view-transition-group(cat-text) {
+      --offset: 60px 0;
+    }
   }
 }
 
@@ -204,54 +238,58 @@ html:active-view-transition-type(index-to-cat) {
     animation: 300ms ease both sink-away;
   }
 
-  &::view-transition-new(cat-pic) {
-    animation: 300ms 100ms ease both pic-in;
-  }
-
+  &::view-transition-new(cat-pic),
   &::view-transition-new(cat-text) {
-    animation: 300ms 100ms ease both text-in;
+    animation: 300ms 100ms ease both enter;
   }
 }
 
 html:active-view-transition-type(cat-to-index) {
+  /* The end of `ease`, but no ease-in, so it arrives at speed and settles */
   &::view-transition-new(cat-menu) {
-    animation: 300ms 100ms var(--enter-easing) both rise-up;
+    animation: 300ms 100ms cubic-bezier(0, 0, 0.25, 1) both rise-up;
   }
 
-  &::view-transition-old(cat-pic) {
-    animation: 200ms var(--exit-easing) both pic-out;
-  }
-
+  &::view-transition-old(cat-pic),
   &::view-transition-old(cat-text) {
-    animation: 200ms var(--exit-easing) both text-out;
+    animation: 200ms var(--exit-easing) both exit;
   }
 }
 
-/* Cat ↔ cat: the content slides sideways, in the direction of travel through history. */
+/* Cat ↔ cat: the content slides sideways, in the direction of travel through history.
+   The root snapshots are of the viewport at its current scroll position, so the old page leaves
+   as it was, however far down it was scrolled. */
 html:active-view-transition-type(cat-to-cat) {
-  main {
-    view-transition-name: main;
+  --direction: 1;
+
+  &:active-view-transition-type(backwards) {
+    --direction: -1;
   }
 
-  &::view-transition-group(main) {
-    animation: none;
+  &::view-transition-old(root) {
+    --offset: calc(-60px * var(--direction)) 0;
+    animation: 200ms var(--exit-easing) both exit;
   }
 
-  &::view-transition-old(main) {
-    animation: 200ms var(--exit-easing) both slide-out;
-  }
-
-  &::view-transition-new(main) {
-    animation: 300ms 100ms ease both slide-in;
+  &::view-transition-new(root) {
+    --offset: calc(60px * var(--direction)) 0;
+    animation: 300ms 100ms ease both enter;
   }
 }
 
-html:active-view-transition-type(forwards) {
-  --slide-offset: 60px;
+/* For parts that move by --offset as they fade in or out */
+@keyframes enter {
+  from {
+    translate: var(--offset);
+    opacity: 0;
+  }
 }
 
-html:active-view-transition-type(backwards) {
-  --slide-offset: -60px;
+@keyframes exit {
+  to {
+    translate: var(--offset);
+    opacity: 0;
+  }
 }
 
 @keyframes sink-away {
@@ -271,44 +309,14 @@ html:active-view-transition-type(backwards) {
   }
 }
 
-@keyframes slide-out {
+@keyframes header-out {
   to {
-    translate: calc(var(--slide-offset) * -1) 0;
-    opacity: 0;
+    translate: 0 -100%;
   }
 }
 
-@keyframes slide-in {
+@keyframes header-in {
   from {
-    translate: var(--slide-offset) 0;
-    opacity: 0;
-  }
-}
-
-@keyframes pic-in {
-  from {
-    translate: var(--pic-nudge);
-    opacity: 0;
-  }
-}
-
-@keyframes text-in {
-  from {
-    translate: var(--text-nudge);
-    opacity: 0;
-  }
-}
-
-@keyframes pic-out {
-  to {
-    translate: var(--pic-nudge);
-    opacity: 0;
-  }
-}
-
-@keyframes text-out {
-  to {
-    translate: var(--text-nudge);
-    opacity: 0;
+    translate: 0 -100%;
   }
 }
