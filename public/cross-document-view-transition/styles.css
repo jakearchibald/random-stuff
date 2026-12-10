@@ -18,14 +18,24 @@ img {
 }
 
 header {
+  /* Explicitly placed, so cat pages can put their content in this row too */
+  grid-area: 1 / 1;
+  /* Above the white panel on cat pages, which runs up underneath it */
+  z-index: 1;
+  /* Rather than scrolling away, it sticks just out of view (its height is one line plus its
+     padding). That way, view transitions see it at most just above the viewport, so if it's out
+     of view in one of the states, it slides in or out by its own height. */
+  position: sticky;
+  top: calc(-1lh - 2.4rem);
   background: #ff8400;
   padding: 1.2rem 1.5rem;
+  font-size: 2rem;
+  line-height: 1.2;
 
   a {
     color: white;
     text-decoration: none;
     font-weight: bold;
-    font-size: 2rem;
   }
 }
 
@@ -74,12 +84,17 @@ header {
   --pic-left: calc((100% - var(--pic-width)) / 2);
   /* How far the picture overlaps the white panel */
   --overlap: 45px;
-  /* The picture and the white panel share a single grid cell, so the panel stretches to at least
-     the height of the picture (and the viewport), and the page scrolls if the text is longer. */
+  /* This spans the header's row too, so the white panel can run up underneath the header. The
+     rows come from the body, so the first is the height of the header, and the second is the
+     rest of the page. The picture and the white panel's content share the second row, so the
+     panel stretches to at least the height of the picture (and the viewport), and the page
+     scrolls if the text is longer. */
+  grid-area: 1 / 1 / -1;
   display: grid;
+  grid-template-rows: subgrid;
 
   & > * {
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
   }
 
   /* Side by side, centred as a group of about --layout-width */
@@ -102,6 +117,13 @@ header {
     grid-area: 1 / 1;
     width: 100%;
   }
+
+  /* When it's beside the text, it stays in view as the text scrolls, keeping the same gap from the
+     top of the viewport. Its margin keeps the same gap from the bottom of the page too. */
+  @media (width >= 700px) {
+    position: sticky;
+    top: var(--pic-inset);
+  }
 }
 
 .cat-pic-placeholder {
@@ -120,12 +142,21 @@ header {
 
   @media (width >= 700px) {
     /* Starts a little before the right of the picture, and runs to the right edge, however wide
-       the window is */
+       the window is. It also runs up underneath the header, so it's there if the header moves
+       away during a transition. Its content stays in the second row, below the header. */
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
     margin: 0 0 0 calc(var(--pic-left) + var(--pic-width) - var(--overlap));
-    padding: 49px 40px 49px 80px;
+    padding: 0 40px 0 80px;
+
+    .cat-text-content {
+      grid-row: 2;
+      padding-block: 49px;
+    }
   }
 
-  & > * {
+  .cat-text-content > * {
     max-width: 60ch;
   }
 
@@ -157,12 +188,6 @@ header {
   view-transition-name: header;
 }
 
-/* If the header is scrolled out of view, don't capture it. Each page adds this type for its own
-   state, so the header can be missing from the old state, the new state, or both. */
-html:active-view-transition-type(header-out-of-view) header {
-  view-transition-name: none;
-}
-
 /* Bottom to top. The menu is always underneath the cat page parts, whichever way we're going,
    and the header is always on top. */
 ::view-transition-group(cat-menu) {
@@ -179,15 +204,6 @@ html:active-view-transition-type(header-out-of-view) header {
 
 ::view-transition-group(header) {
   z-index: 4;
-}
-
-/* If the header is only in one of the states, it slides up out of view, or down into view. */
-::view-transition-old(header):only-child {
-  animation: 200ms var(--exit-easing) both header-out;
-}
-
-::view-transition-new(header):only-child {
-  animation: 300ms 100ms ease both header-in;
 }
 
 /* Index ↔ cat: the menu sinks away, while the cat picture comes in from a little to the left and
@@ -306,17 +322,5 @@ html:active-view-transition-type(cat-to-cat) {
   from {
     scale: 0.77;
     opacity: 0;
-  }
-}
-
-@keyframes header-out {
-  to {
-    translate: 0 -100%;
-  }
-}
-
-@keyframes header-in {
-  from {
-    translate: 0 -100%;
   }
 }

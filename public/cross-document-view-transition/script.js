@@ -8,34 +8,19 @@ const thumbnailsKey = 'cat-thumbnails';
 
 const isIndex = (url) => new URL(url).pathname === root;
 
-/**
- * The view transition types for a navigation between two pages of this demo, for this page's
- * state. Types don't carry over between the old and new pages, so each page sets its own.
- */
+/** The view transition types for a navigation between two pages of this demo. */
 function getTypes({ from, entry, navigationType }) {
-  const types = [];
-
-  // If the header is scrolled out of view, don't capture it.
-  const { top, bottom } = document
-    .querySelector('header')
-    .getBoundingClientRect();
-  if (bottom <= 0 || top >= innerHeight) types.push('header-out-of-view');
-
-  if (!from?.url || !entry?.url) return types;
+  if (!from?.url || !entry?.url) return [];
 
   const fromIndex = isIndex(from.url);
   const toIndex = isIndex(entry.url);
 
-  if (fromIndex && !toIndex) {
-    types.push('index-to-cat');
-  } else if (!fromIndex && toIndex) {
-    types.push('cat-to-index');
-  } else if (!fromIndex && !toIndex) {
-    const backwards = navigationType === 'traverse' && entry.index < from.index;
-    types.push('cat-to-cat', backwards ? 'backwards' : 'forwards');
-  }
+  if (fromIndex && !toIndex) return ['index-to-cat'];
+  if (!fromIndex && toIndex) return ['cat-to-index'];
+  if (fromIndex && toIndex) return [];
 
-  return types;
+  const backwards = navigationType === 'traverse' && entry.index < from.index;
+  return ['cat-to-cat', backwards ? 'backwards' : 'forwards'];
 }
 
 addEventListener('pageswap', (event) => {
