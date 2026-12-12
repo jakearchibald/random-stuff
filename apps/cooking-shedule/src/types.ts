@@ -7,6 +7,8 @@ export interface Task {
   track: number | null;
   /** Start offset in minutes from the start of the schedule */
   start: number;
+  /** Free-form notes, shown while running */
+  notes?: string;
 }
 
 export interface Run {

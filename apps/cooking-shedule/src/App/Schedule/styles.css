@@ -1,18 +1,62 @@
 .schedule {
   --axis-width: 4.5rem;
+  --track-min: 8.5rem;
+  --gap: 4px;
   --columns: var(--axis-width) repeat(var(--track-count), minmax(0, 1fr));
+  /* Tracks share the available width, but don't go below --track-min */
+  --grid-width: calc(
+    var(--axis-width) + var(--track-count) * (var(--track-min) + var(--gap))
+  );
 }
 
+/*
+ * The header and body scroll horizontally in separate (synced) scrollers,
+ * as a shared horizontal scroller would break the header's vertical stickiness.
+ */
 .schedule-header {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 6;
+  background: var(--bg);
+  padding-top: 8px;
+}
+
+.schedule-header-scroller {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 8px;
+}
+
+.schedule-scroller {
+  overflow: auto hidden;
+  /* Scrolling is via touch/trackpad, or the header's scrollbar */
+  scrollbar-width: none;
+  /* Room for the first axis label, which sits half above the top */
+  padding-top: 0.6rem;
+  margin-top: -0.6rem;
+}
+
+.schedule-header-grid,
+.schedule-body {
   display: grid;
   grid-template-columns: var(--columns);
-  gap: 4px;
+  gap: var(--gap);
+  width: var(--grid-width);
+  min-width: 100%;
+}
+
+.schedule-header-grid {
   align-items: center;
+}
+
+.axis-header {
+  position: sticky;
+  left: 0;
+  z-index: 1;
   background: var(--bg);
-  padding-block: 8px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
 }
 
 .track-header {
@@ -43,9 +87,6 @@
 
 .schedule-body {
   position: relative;
-  display: grid;
-  grid-template-columns: var(--columns);
-  gap: 4px;
 }
 
 
@@ -56,7 +97,11 @@
 }
 
 .axis {
-  position: relative;
+  /* Stays visible when scrolling horizontally */
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--bg);
   cursor: ns-resize;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -82,7 +127,8 @@
     transparent 8px 16px
   );
   pointer-events: none;
-  z-index: 3;
+  /* Above the sticky axis, so the label is visible */
+  z-index: 5;
 
   span {
     position: absolute;
@@ -202,6 +248,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+
+.task-has-notes {
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 .task-meta {

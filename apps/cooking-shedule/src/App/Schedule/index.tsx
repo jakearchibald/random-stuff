@@ -1,4 +1,5 @@
 import type { FunctionalComponent } from 'preact';
+import { useRef } from 'preact/hooks';
 import {
   addTrack,
   baseEpoch,
@@ -54,14 +55,29 @@ const TaskBlock: FunctionalComponent<{
       onPointerDown={(e) => startPointerDrag(e, task)}
       onClick={() => (editingTaskId.value = task.id)}
       onContextMenu={(e) => e.preventDefault()}
-      aria-label={`${task.name}, starts ${formatOffset(task.start, base)}, lasts ${formatDuration(task.duration)}. Activate to edit or move.`}
+      title={task.notes}
+      aria-label={`${task.name}, starts ${formatOffset(task.start, base)}, lasts ${formatDuration(task.duration)}.${task.notes ? ` Notes: ${task.notes}.` : ''} Activate to edit or move.`}
     >
-      <span class="task-name">{task.name}</span>
+      <span class="task-name">
+        {task.name}
+        {task.notes && <span class="task-has-notes" aria-hidden="true"> ✎</span>}
+      </span>
       <span class="task-meta">
         {formatOffset(task.start, base)} · {formatDuration(task.duration)}
       </span>
     </button>
   );
+};
+
+/** Keep the header and body horizontal scroll positions in sync */
+const syncScroll = (
+  from: { current: HTMLElement | null },
+  to: { current: HTMLElement | null }
+) => {
+  if (!from.current || !to.current) return;
+  if (to.current.scrollLeft !== from.current.scrollLeft) {
+    to.current.scrollLeft = from.current.scrollLeft;
+  }
 };
 
 const Schedule: FunctionalComponent = () => {
@@ -83,6 +99,8 @@ const Schedule: FunctionalComponent = () => {
   const elapsed = elapsedMinutes.value;
   const base = baseEpoch.value;
   const pxPerMin = zoom.value;
+  const headerScrollerRef = useRef<HTMLDivElement>(null);
+  const bodyScrollerRef = useRef<HTMLDivElement>(null);
 
   const visibleMinutes = Math.max(total + 60, (elapsed ?? 0) + 30, 120);
   const labelInterval =
@@ -112,6 +130,12 @@ const Schedule: FunctionalComponent = () => {
       }}
     >
       <div class="schedule-header">
+        <div
+          class="schedule-header-scroller"
+          ref={headerScrollerRef}
+          onScroll={() => syncScroll(headerScrollerRef, bodyScrollerRef)}
+        >
+        <div class="schedule-header-grid">
         <div class="axis-header">
           <button class="small add-track" onClick={addTrack}>
             + Track
@@ -132,8 +156,15 @@ const Schedule: FunctionalComponent = () => {
             )}
           </div>
         ))}
+        </div>
+        </div>
       </div>
 
+      <div
+        class="schedule-scroller"
+        ref={bodyScrollerRef}
+        onScroll={() => syncScroll(bodyScrollerRef, headerScrollerRef)}
+      >
       <div
         class="schedule-body"
         style={{ height: `${visibleMinutes * pxPerMin}px` }}
@@ -201,6 +232,7 @@ const Schedule: FunctionalComponent = () => {
         {elapsed !== null && (
           <div class="now-line" style={{ top: `${elapsed * pxPerMin}px` }} />
         )}
+      </div>
       </div>
     </section>
   );

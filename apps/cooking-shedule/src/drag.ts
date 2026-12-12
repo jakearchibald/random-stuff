@@ -50,12 +50,30 @@ const LONG_PRESS_MS = 350;
 export const SNAP_GRID = 5;
 const AUTO_SCROLL_EDGE = 60;
 
+/** Scroll the track area horizontally if the pointer is near its edges */
+const autoScrollTracks = (x: number, y: number) => {
+  const scroller = document.querySelector('.schedule-scroller');
+  const axis = document.querySelector('.axis');
+  if (!scroller || !axis) return;
+  const rect = scroller.getBoundingClientRect();
+  if (y < rect.top || y > rect.bottom) return;
+  const left = axis.getBoundingClientRect().right;
+  const edge = 40;
+  if (x < left + edge && x > rect.left) {
+    scroller.scrollLeft -= Math.ceil((left + edge - x) / 4);
+  } else if (x > rect.right - edge) {
+    scroller.scrollLeft += Math.ceil((x - (rect.right - edge)) / 4);
+  }
+};
+
 /**
  * Scroll the page if the pointer is near the top or bottom of the visible
  * schedule. The bottom is the top of the tray, if it's on screen, so hovering
  * over the tray doesn't scroll.
  */
-export const autoScroll = (pointerY: number) => {
+export const autoScroll = (pointerY: number, pointerX?: number) => {
+  if (pointerX !== undefined) autoScrollTracks(pointerX, pointerY);
+
   const tray = document.querySelector('[data-drop="pool"]');
   const bottom = Math.min(
     innerHeight,
@@ -207,6 +225,15 @@ const findTarget = (d: DragState): DropTarget | null => {
     }
   }
 
+  // Ignore parts of tracks scrolled out of view horizontally
+  const scroller = document.querySelector('.schedule-scroller');
+  const axis = document.querySelector('.axis');
+  if (scroller && axis) {
+    const visibleLeft = axis.getBoundingClientRect().right;
+    const visibleRight = scroller.getBoundingClientRect().right;
+    if (x < visibleLeft || x > visibleRight) return null;
+  }
+
   for (const el of document.querySelectorAll<HTMLElement>('[data-track]')) {
     const r = el.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top - 40 || y > r.bottom + 40) {
@@ -293,7 +320,7 @@ export const startPointerDrag = (event: PointerEvent, task: Task) => {
   const tick = () => {
     const d = drag.value;
     if (!d) return;
-    autoScroll(d.pointerY);
+    autoScroll(d.pointerY, d.pointerX);
     const target = findTarget(d);
     if (JSON.stringify(target) !== JSON.stringify(d.target)) {
       drag.value = { ...d, target };

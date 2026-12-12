@@ -108,14 +108,23 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    column-gap: 12px;
     font-size: 1.15rem;
   }
 }
 
 .run-task-name {
   font-weight: 600;
+}
+
+.run-task-notes {
+  flex-basis: 100%;
+  margin: 2px 0 4px;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  white-space: pre-wrap;
 }
 
 .run-task-time {

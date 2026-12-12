@@ -80,6 +80,7 @@ const RunPanel: FunctionalComponent = () => {
                   {formatCountdown((t.start + t.duration - elapsed) * MINUTE)}{' '}
                   left
                 </span>
+                {t.notes && <p class="run-task-notes">{t.notes}</p>}
               </li>
             ))}
           </ul>
@@ -97,6 +98,7 @@ const RunPanel: FunctionalComponent = () => {
                   in {formatCountdown((t.start - elapsed) * MINUTE)} (
                   {formatClock(offsetToEpoch(base, t.start))})
                 </span>
+                {t.notes && <p class="run-task-notes">{t.notes}</p>}
               </li>
             ))}
           </ul>

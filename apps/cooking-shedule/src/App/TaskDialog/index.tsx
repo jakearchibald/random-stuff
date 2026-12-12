@@ -23,6 +23,7 @@ const TaskForm: FunctionalComponent<{ task: Task; onClose: () => void }> = ({
   const duration = useSignal(formatDuration(task.duration));
   const track = useSignal(task.track === null ? POOL : String(task.track));
   const start = useSignal(String(task.start));
+  const notes = useSignal(task.notes ?? '');
   const error = useSignal<string | null>(null);
   const base = baseEpoch.value;
   const { trackCount } = state.value;
@@ -47,6 +48,7 @@ const TaskForm: FunctionalComponent<{ task: Task; onClose: () => void }> = ({
       duration: newDuration,
       track: newTrack,
       start: newStart,
+      notes: notes.value.trim() || undefined,
     });
     onClose();
   };
@@ -109,6 +111,15 @@ const TaskForm: FunctionalComponent<{ task: Task; onClose: () => void }> = ({
           )}
         </label>
       )}
+      <label>
+        Notes
+        <textarea
+          rows={3}
+          placeholder="e.g. 200°C fan, middle shelf"
+          value={notes.value}
+          onInput={(e) => (notes.value = (e.target as HTMLTextAreaElement).value)}
+        />
+      </label>
       {error.value && (
         <p class="form-error" role="alert">
           {error.value}

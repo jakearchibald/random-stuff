@@ -24,7 +24,7 @@ const sanitizeState = (data: unknown): ScheduleState => {
   const tasks: Task[] = Array.isArray(d.tasks)
     ? d.tasks.flatMap((t): Task[] => {
         if (!t || typeof t !== 'object') return [];
-        const { id, name, duration, track, start } = t as Record<
+        const { id, name, duration, track, start, notes } = t as Record<
           string,
           unknown
         >;
@@ -41,6 +41,7 @@ const sanitizeState = (data: unknown): ScheduleState => {
             duration: Math.round(duration),
             track: validTrack,
             start: isFiniteNumber(start) && start >= 0 ? Math.round(start) : 0,
+            ...(typeof notes === 'string' && notes.trim() ? { notes } : {}),
           },
         ];
       })

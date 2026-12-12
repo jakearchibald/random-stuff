@@ -68,7 +68,8 @@ button {
 }
 
 input,
-select {
+select,
+textarea {
   font: inherit;
   padding: 10px;
   border: 2px solid var(--border);
@@ -77,6 +78,7 @@ select {
   color: var(--text);
   outline: none;
   min-width: 0;
+  resize: vertical;
 
   &:focus {
     border-color: var(--accent);
