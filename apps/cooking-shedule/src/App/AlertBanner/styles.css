@@ -1,7 +1,7 @@
 .alert-region {
   position: fixed;
   inset-inline: 16px;
-  bottom: 16px;
+  top: 16px;
   z-index: 5;
   display: flex;
   justify-content: center;
@@ -31,7 +31,7 @@
 
 @keyframes alert-in {
   from {
-    translate: 0 20px;
+    translate: 0 -20px;
     opacity: 0;
   }
 }

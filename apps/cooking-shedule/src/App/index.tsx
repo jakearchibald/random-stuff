@@ -43,8 +43,8 @@ const App: FunctionalComponent = () => {
     <div class="app">
       <Controls />
       <AlertBanner />
-      <Pool />
       <Schedule />
+      <Pool />
       <TaskDialog />
       <DragGhost />
     </div>

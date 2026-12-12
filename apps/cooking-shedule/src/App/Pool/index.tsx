@@ -3,7 +3,7 @@ import { useSignal } from '@preact/signals';
 import { addTask, poolTasks } from '../../state';
 import { drag, startPointerDrag } from '../../drag';
 import { useAnimatedHeight } from '../../animate';
-import { editingTaskId } from '../../ui';
+import { editingTaskId, trayCollapsed } from '../../ui';
 import { DURATION_HINT, formatDuration, parseDuration } from '../../time';
 import './styles.css';
 
@@ -15,13 +15,29 @@ const Pool: FunctionalComponent = () => {
   const isDropTarget = dragging && d.target?.kind === 'pool';
   const tasks = poolTasks.value;
   const sectionRef = useAnimatedHeight<HTMLElement>();
+  const collapsed = trayCollapsed.value;
 
   return (
     <section
       ref={sectionRef}
       class={`pool ${isDropTarget ? 'drop-active' : ''} ${dragging ? 'dragging' : ''}`}
       data-drop="pool"
+      aria-label="Unscheduled tasks"
     >
+      <button
+        class="pool-toggle"
+        aria-expanded={!collapsed}
+        aria-controls="pool-content"
+        onClick={() => (trayCollapsed.value = !collapsed)}
+      >
+        <span>
+          Unscheduled
+          {tasks.length > 0 && <span class="pool-count">{tasks.length}</span>}
+        </span>
+        <span class="pool-chevron" aria-hidden="true" />
+      </button>
+
+      <div id="pool-content" class="pool-content" hidden={collapsed}>
       <form
         class="add-task"
         onSubmit={(e) => {
@@ -89,9 +105,10 @@ const Pool: FunctionalComponent = () => {
         <p class="pool-hint">
           {d
             ? 'Drop here to unschedule'
-            : 'Add tasks, then drag them into the tracks below. Long-press to drag on touch screens.'}
+            : 'Add tasks, then drag them into the tracks above. Long-press to drag on touch screens.'}
         </p>
       )}
+      </div>
     </section>
   );
 };

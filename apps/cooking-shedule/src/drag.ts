@@ -50,12 +50,21 @@ const LONG_PRESS_MS = 350;
 export const SNAP_GRID = 5;
 const AUTO_SCROLL_EDGE = 60;
 
-/** Scroll the page if the pointer is near the top or bottom of the viewport */
+/**
+ * Scroll the page if the pointer is near the top or bottom of the visible
+ * schedule. The bottom is the top of the tray, if it's on screen, so hovering
+ * over the tray doesn't scroll.
+ */
 export const autoScroll = (pointerY: number) => {
+  const tray = document.querySelector('[data-drop="pool"]');
+  const bottom = Math.min(
+    innerHeight,
+    tray?.getBoundingClientRect().top ?? innerHeight
+  );
   if (pointerY < AUTO_SCROLL_EDGE) {
     scrollBy(0, -Math.ceil((AUTO_SCROLL_EDGE - pointerY) / 4));
-  } else if (pointerY > innerHeight - AUTO_SCROLL_EDGE) {
-    scrollBy(0, Math.ceil((pointerY - (innerHeight - AUTO_SCROLL_EDGE)) / 4));
+  } else if (pointerY > bottom - AUTO_SCROLL_EDGE && pointerY < bottom) {
+    scrollBy(0, Math.ceil((pointerY - (bottom - AUTO_SCROLL_EDGE)) / 4));
   }
 };
 
@@ -100,7 +109,12 @@ const animateDrop = async (d: DragState) => {
     const ghostStyle = getComputedStyle(ghost);
     // The drop may cause layout animations (e.g. the pool changing height).
     // Fly to where the destination will be once those finish.
-    const to = finalRect(dest);
+    // If the destination is hidden (e.g. the tray is collapsed), fly to the
+    // tray's header and fade out.
+    const destVisible = dest.checkVisibility();
+    const to = finalRect(
+      destVisible ? dest : (document.querySelector('.pool-toggle') ?? dest)
+    );
     const from: Keyframe = {
       left: `${d.pointerX - d.grabOffsetX}px`,
       top: `${d.pointerY - d.grabOffsetY}px`,
@@ -142,6 +156,7 @@ const animateDrop = async (d: DragState) => {
           scale: '1',
           boxShadow: '0 0 0 rgb(0 0 0 / 0)',
           ...appearanceOf(dest),
+          ...(destVisible ? {} : { opacity: 0, height: `${Math.min(to.height, 40)}px` }),
         },
       ],
       { duration: LAYOUT_DURATION, easing: LAYOUT_EASING, fill: 'forwards' }
