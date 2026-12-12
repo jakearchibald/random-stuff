@@ -1,5 +1,4 @@
 import type { FunctionalComponent } from 'preact';
-import { useRef } from 'preact/hooks';
 import {
   addTrack,
   baseEpoch,
@@ -69,17 +68,6 @@ const TaskBlock: FunctionalComponent<{
   );
 };
 
-/** Keep the header and body horizontal scroll positions in sync */
-const syncScroll = (
-  from: { current: HTMLElement | null },
-  to: { current: HTMLElement | null }
-) => {
-  if (!from.current || !to.current) return;
-  if (to.current.scrollLeft !== from.current.scrollLeft) {
-    to.current.scrollLeft = from.current.scrollLeft;
-  }
-};
-
 const Schedule: FunctionalComponent = () => {
   const { trackCount } = state.value;
   const d = drag.value;
@@ -99,8 +87,6 @@ const Schedule: FunctionalComponent = () => {
   const elapsed = elapsedMinutes.value;
   const base = baseEpoch.value;
   const pxPerMin = zoom.value;
-  const headerScrollerRef = useRef<HTMLDivElement>(null);
-  const bodyScrollerRef = useRef<HTMLDivElement>(null);
 
   const visibleMinutes = Math.max(total + 60, (elapsed ?? 0) + 30, 120);
   const labelInterval =
@@ -129,12 +115,7 @@ const Schedule: FunctionalComponent = () => {
         '--grid-offset': `${firstLabel * pxPerMin}px`,
       }}
     >
-      <div class="schedule-header">
-        <div
-          class="schedule-header-scroller"
-          ref={headerScrollerRef}
-          onScroll={() => syncScroll(headerScrollerRef, bodyScrollerRef)}
-        >
+      <div class="schedule-scroller">
         <div class="schedule-header-grid">
         <div class="axis-header">
           <button class="small add-track" onClick={addTrack}>
@@ -157,14 +138,7 @@ const Schedule: FunctionalComponent = () => {
           </div>
         ))}
         </div>
-        </div>
-      </div>
 
-      <div
-        class="schedule-scroller"
-        ref={bodyScrollerRef}
-        onScroll={() => syncScroll(bodyScrollerRef, headerScrollerRef)}
-      >
       <div
         class="schedule-body"
         style={{ height: `${visibleMinutes * pxPerMin}px` }}

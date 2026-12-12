@@ -9,31 +9,10 @@
   );
 }
 
-/*
- * The header and body scroll horizontally in separate (synced) scrollers,
- * as a shared horizontal scroller would break the header's vertical stickiness.
- */
-.schedule-header {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: var(--bg);
-  padding-top: 8px;
-}
-
-.schedule-header-scroller {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  padding-bottom: 8px;
-}
-
+/* The header and tracks scroll horizontally together */
 .schedule-scroller {
   overflow: auto hidden;
-  /* Scrolling is via touch/trackpad, or the header's scrollbar */
-  scrollbar-width: none;
-  /* Room for the first axis label, which sits half above the top */
-  padding-top: 0.6rem;
-  margin-top: -0.6rem;
+  scrollbar-width: thin;
 }
 
 .schedule-header-grid,
@@ -47,6 +26,7 @@
 
 .schedule-header-grid {
   align-items: center;
+  padding-bottom: 8px;
 }
 
 .axis-header {
