@@ -405,8 +405,81 @@ interface Uint8ArrayWithBase64 {
 
 const HASH_PREFIX = '#s=';
 
+/*
+ * Compact URL format, to keep links short:
+ *
+ *   [version, trackCount, finishAt, run, tasks]
+ *
+ * - run: [startedAt, pausedAt] in epoch seconds, or 0 if not running
+ * - each task: [name, duration, track (-1 = unscheduled), start, notes?]
+ *
+ * Task IDs aren't included. They're only needed at runtime, so they're
+ * regenerated on load. The older format (plain JSON of ScheduleState) is
+ * still accepted.
+ */
+const URL_FORMAT_VERSION = 1;
+
+type CompactTask =
+  | [name: string, duration: number, track: number, start: number]
+  | [name: string, duration: number, track: number, start: number, notes: string];
+
+type CompactState = [
+  version: number,
+  trackCount: number,
+  finishAt: string | null,
+  run: [startedAt: number, pausedAt: number | null] | 0,
+  tasks: CompactTask[],
+];
+
+const toSeconds = (ms: number) => Math.round(ms / 1000);
+
+const toCompact = ({ trackCount, finishAt, run, tasks }: ScheduleState): CompactState => [
+  URL_FORMAT_VERSION,
+  trackCount,
+  finishAt,
+  run
+    ? [toSeconds(run.startedAt), run.pausedAt === null ? null : toSeconds(run.pausedAt)]
+    : 0,
+  tasks.map((t): CompactTask => {
+    const base: CompactTask = [t.name, t.duration, t.track ?? -1, t.start];
+    return t.notes ? [...base, t.notes] : base;
+  }),
+];
+
+/** Convert compact (or legacy) URL data to something sanitizeState accepts */
+const fromCompact = (data: unknown): unknown => {
+  // Legacy format: plain JSON of ScheduleState
+  if (!Array.isArray(data)) return data;
+
+  const [, trackCount, finishAt, run, tasks] = data as CompactState;
+  return {
+    trackCount,
+    finishAt,
+    run: Array.isArray(run)
+      ? {
+          startedAt: run[0] * 1000,
+          pausedAt: typeof run[1] === 'number' ? run[1] * 1000 : null,
+        }
+      : null,
+    tasks: Array.isArray(tasks)
+      ? tasks.map((t) =>
+          Array.isArray(t)
+            ? {
+                id: makeId(),
+                name: t[0],
+                duration: t[1],
+                track: t[2] === -1 ? null : t[2],
+                start: t[3],
+                notes: t[4],
+              }
+            : null
+        )
+      : [],
+  };
+};
+
 const encodeState = async (value: ScheduleState): Promise<string> => {
-  const stream = new Blob([JSON.stringify(value)])
+  const stream = new Blob([JSON.stringify(toCompact(value))])
     .stream()
     .pipeThrough(new CompressionStream('deflate-raw'));
   const bytes = new Uint8Array(
@@ -423,7 +496,7 @@ const decodeState = async (encoded: string): Promise<ScheduleState> => {
   const stream = new Blob([bytes as Uint8Array<ArrayBuffer>])
     .stream()
     .pipeThrough(new DecompressionStream('deflate-raw'));
-  return sanitizeState(JSON.parse(await new Response(stream).text()));
+  return sanitizeState(fromCompact(JSON.parse(await new Response(stream).text())));
 };
 
 export const createShareURL = async (): Promise<string> => {
@@ -436,10 +509,11 @@ export const createShareURL = async (): Promise<string> => {
 export const loadStateFromURL = async (): Promise<void> => {
   if (!location.hash.startsWith(HASH_PREFIX)) return;
   try {
-    const loaded = await decodeState(location.hash.slice(HASH_PREFIX.length));
-    // Ignore our own hash writes
-    if (JSON.stringify(loaded) === JSON.stringify(state.value)) return;
-    state.value = loaded;
+    const encoded = location.hash.slice(HASH_PREFIX.length);
+    // If the URL already describes the current plan, keep the current state
+    // (task IDs aren't in the URL, so decoding would create new ones)
+    if (encoded === (await encodeState(state.value))) return;
+    state.value = await decodeState(encoded);
     // History belongs to the previous plan
     undoStack.value = [];
     redoStack.value = [];
