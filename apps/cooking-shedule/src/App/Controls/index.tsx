@@ -23,7 +23,12 @@ import {
   undo,
   zoom,
 } from '../../state';
-import { keepScreenOn, primeAlerts, wakeLockSupported } from '../../alerts';
+import {
+  keepScreenOn,
+  primeAlerts,
+  wakeLockActive,
+  wakeLockSupported,
+} from '../../alerts';
 import {
   formatClock,
   formatCountdown,
@@ -186,6 +191,8 @@ const Controls: FunctionalComponent = () => {
   const total = totalMinutes.value;
   const base = baseEpoch.value;
   const running = useComputed(() => state.value.run !== null);
+  const runningUnpaused =
+    state.value.run !== null && state.value.run.pausedAt === null;
 
   const share = async () => {
     const url = await createShareURL();
@@ -258,12 +265,18 @@ const Controls: FunctionalComponent = () => {
         </button>
         {wakeLockSupported && (
           <button
-            class={`small screen-toggle ${keepScreenOn.value ? 'on' : ''}`}
-            aria-pressed={keepScreenOn.value}
-            title="Stop the screen dimming or locking. It always stays on while the schedule is running."
-            onClick={() => (keepScreenOn.value = !keepScreenOn.value)}
+            class={`small screen-toggle ${wakeLockActive.value ? 'on' : ''}`}
+            aria-pressed={wakeLockActive.value}
+            // While running, the screen is kept on regardless
+            disabled={runningUnpaused}
+            title={
+              runningUnpaused
+                ? 'The screen stays on while the schedule is running'
+                : 'Stop the screen dimming or locking'
+            }
+            onClick={() => (keepScreenOn.value = !wakeLockActive.value)}
           >
-            {keepScreenOn.value ? 'Screen stays on' : 'Keep screen on'}
+            {wakeLockActive.value ? 'Screen stays on' : 'Keep screen on'}
           </button>
         )}
         <button class="small" onClick={share}>

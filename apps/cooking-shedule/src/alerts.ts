@@ -97,40 +97,52 @@ effect(() => {
 
 /* ---------- Wake lock ---------- */
 
-const KEEP_SCREEN_ON_KEY = 'cooking-schedule-keep-screen-on';
-
 export const wakeLockSupported = 'wakeLock' in navigator;
 
-/** User preference: keep the screen on even when not running */
-export const keepScreenOn = signal(
-  localStorage.getItem(KEEP_SCREEN_ON_KEY) === 'true'
-);
+/** The user asked to keep the screen on (this tab only, not persisted) */
+export const keepScreenOn = signal(false);
 
-effect(() => {
-  localStorage.setItem(KEEP_SCREEN_ON_KEY, String(keepScreenOn.value));
-});
+/** Whether a wake lock is actually held right now */
+export const wakeLockActive = signal(false);
 
 let wakeLock: WakeLockSentinel | null = null;
+let requesting = false;
 
-/** The screen is kept on while running, or always if the user asked */
-const shouldHoldWakeLock = () => {
-  if (keepScreenOn.value) return true;
+const isRunning = () => {
   const run = state.value.run;
   return !!run && run.pausedAt === null;
 };
 
+/** The screen is kept on while running, or if the user asked */
+const shouldHoldWakeLock = () => keepScreenOn.value || isRunning();
+
 const syncWakeLock = async () => {
-  if (!wakeLockSupported) return;
+  if (!wakeLockSupported || requesting) return;
+
   if (shouldHoldWakeLock() && document.visibilityState === 'visible') {
-    if (wakeLock && !wakeLock.released) return;
+    if (wakeLock) return;
+    requesting = true;
     try {
-      wakeLock = await navigator.wakeLock.request('screen');
+      const sentinel = await navigator.wakeLock.request('screen');
+      wakeLock = sentinel;
+      wakeLockActive.value = true;
+      // Fires when we release it, or the system does (e.g. tab hidden)
+      sentinel.addEventListener('release', () => {
+        if (wakeLock === sentinel) wakeLock = null;
+        wakeLockActive.value = false;
+      });
     } catch {
-      // Might fail if e.g. battery saver is on
+      // Might fail if e.g. battery saver is on. Don't pretend it's on.
+      keepScreenOn.value = false;
+    } finally {
+      requesting = false;
     }
+    // Things may have changed while waiting
+    if (!shouldHoldWakeLock()) syncWakeLock();
   } else if (wakeLock) {
-    await wakeLock.release();
+    const sentinel = wakeLock;
     wakeLock = null;
+    await sentinel.release();
   }
 };
 
