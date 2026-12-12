@@ -1,0 +1,72 @@
+.pool {
+  background: var(--surface);
+  border: 2px dashed transparent;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.15s;
+
+  &.dragging {
+    border-color: var(--border);
+  }
+
+  &.drop-active {
+    border-color: var(--accent);
+  }
+}
+
+.add-task {
+  display: flex;
+  gap: 8px;
+}
+
+.add-task-name {
+  flex: 1;
+}
+
+.add-task-duration {
+  width: 6em;
+}
+
+.pool-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pool-task {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  &.is-dragging {
+    opacity: 0.4;
+    transition: opacity 150ms;
+  }
+
+  &.is-dropping {
+    opacity: 0;
+  }
+}
+
+.pool-task-duration {
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 0.9em;
+}
+
+.pool-hint {
+  margin: 0;
+  color: var(--text-dim);
+}

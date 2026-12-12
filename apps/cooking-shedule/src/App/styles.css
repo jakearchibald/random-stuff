@@ -1,0 +1,15 @@
+.app {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px;
+  padding-bottom: 50svh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body:has(.drag-ghost) {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}

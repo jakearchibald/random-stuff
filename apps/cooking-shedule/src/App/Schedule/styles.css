@@ -1,0 +1,264 @@
+.schedule {
+  --axis-width: 4.5rem;
+  --columns: var(--axis-width) repeat(var(--track-count), minmax(0, 1fr));
+}
+
+.schedule-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 4px;
+  align-items: center;
+  background: var(--bg);
+  padding-block: 8px;
+}
+
+.track-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 4px 4px 4px 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-height: 36px;
+  min-width: 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.track-remove {
+  padding: 2px 8px;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.schedule-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 4px;
+}
+
+
+.add-track {
+  width: 100%;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.axis {
+  position: relative;
+  cursor: ns-resize;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: 8px;
+  transition: background-color 0.15s;
+
+  &:hover,
+  .axis-dragging & {
+    background: var(--surface);
+  }
+}
+
+.axis-gap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  border-top: 2px solid var(--accent-2);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(245 166 35 / 0.12) 0 8px,
+    transparent 8px 16px
+  );
+  pointer-events: none;
+  z-index: 3;
+
+  span {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-2);
+    color: #000;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.removing {
+    border-top: none;
+    border-bottom: 2px solid var(--danger);
+    background: repeating-linear-gradient(
+      -45deg,
+      rgb(226 92 74 / 0.15) 0 8px,
+      transparent 8px 16px
+    );
+
+    span {
+      top: auto;
+      bottom: 2px;
+      background: var(--danger);
+      color: var(--text);
+    }
+  }
+}
+
+.axis-label {
+  position: absolute;
+  right: 8px;
+  translate: 0 -50%;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  border-radius: 8px;
+  background-color: var(--surface);
+  background-image: linear-gradient(
+    to bottom,
+    var(--border) 1px,
+    transparent 1px
+  );
+  background-size: 100% var(--grid-size);
+  background-position-y: var(--grid-offset);
+}
+
+.task {
+  position: absolute;
+  inset-inline: 3px;
+  min-height: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #6aa8f0;
+  background: linear-gradient(
+      to bottom,
+      rgb(255 255 255 / 0.18) calc(var(--progress) * 100%),
+      transparent calc(var(--progress) * 100%)
+    ),
+    #2f5f99;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  text-align: start;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  z-index: 1;
+  /* Animates pushes and undo/redo. */
+  transition: top 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Follow the pointer directly when shifting via the axis */
+  .axis-dragging & {
+    transition: none;
+  }
+
+  &:hover {
+    background-color: #3a6dab;
+  }
+
+  &.active {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 2px var(--accent-2);
+    z-index: 2;
+  }
+
+  &.done {
+    opacity: 0.4;
+  }
+
+  &.is-dragging {
+    opacity: 0.25;
+    /* Only transition when picking up. Dropping swaps in instantly. */
+    transition: opacity 150ms;
+  }
+
+  &.is-dropping {
+    opacity: 0;
+    transition: none;
+  }
+}
+
+.task-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.task-meta {
+  font-weight: 400;
+  color: rgb(255 255 255 / 0.75);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drop-preview {
+  position: absolute;
+  inset-inline: 3px;
+  border-radius: 6px;
+  border: 2px dashed var(--accent);
+  background: rgb(74 144 226 / 0.15);
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+
+}
+
+.end-line,
+.now-line {
+  position: absolute;
+  left: var(--axis-width);
+  right: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.end-line {
+  border-top: 2px dashed var(--text-dim);
+  z-index: 0;
+
+  span {
+    position: absolute;
+    right: 0;
+    top: 2px;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+}
+
+.now-line {
+  border-top: 2px solid var(--danger);
+  z-index: 2;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+}

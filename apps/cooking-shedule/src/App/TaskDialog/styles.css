@@ -1,0 +1,50 @@
+.task-dialog {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  width: min(400px, calc(100vw - 32px));
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .hint {
+    font-weight: 400;
+    color: var(--text-dim);
+  }
+}
+
+.form-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.task-form-buttons {
+  display: flex;
+  gap: 8px;
+
+  .danger {
+    margin-inline-end: auto;
+  }
+}
