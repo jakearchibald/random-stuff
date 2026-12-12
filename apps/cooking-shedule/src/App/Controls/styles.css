@@ -135,3 +135,12 @@
   margin-inline-end: auto;
   color: var(--text-dim);
 }
+
+.screen-toggle.on {
+  background: var(--success);
+  color: #000;
+
+  &:hover {
+    background: #5cc08a;
+  }
+}

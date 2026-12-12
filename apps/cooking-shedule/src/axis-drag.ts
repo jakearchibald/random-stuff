@@ -29,27 +29,35 @@ const snapAt = (rawAt: number): number => {
   return Math.max(0, best);
 };
 
+const LONG_PRESS_MS = 350;
+const TOUCH_SLOP = 8;
+
 /**
  * Handle pointerdown on the time axis. Dragging down opens a gap at that
  * point (in all tracks), dragging up closes it.
+ *
+ * With touch, a long-press is needed first, so regular scrolling still works.
  */
 export const startAxisDrag = (event: PointerEvent) => {
   if (event.button !== 0) return;
-  event.preventDefault();
+
+  const isTouch = event.pointerType === 'touch';
+  if (!isTouch) event.preventDefault();
 
   const body = (event.currentTarget as HTMLElement).closest('.schedule-body')!;
   const pxPerMin = zoom.value;
-  const at = snapAt((event.clientY - body.getBoundingClientRect().top) / pxPerMin);
-  const minDelta = shiftLimit(scheduledTasks.value, at);
   const pointerId = event.pointerId;
-  const startPageY = event.clientY + scrollY;
+  const downY = event.clientY;
   let clientY = event.clientY;
+  let active = false;
+  let at = 0;
+  let minDelta = 0;
+  let startPageY = 0;
   let frame = 0;
+  let longPressTimer = 0;
 
   const controller = new AbortController();
   const { signal: abortSignal } = controller;
-
-  axisDrag.value = { at, delta: 0 };
 
   const updateDelta = () => {
     const deltaMinutes = (clientY + scrollY - startPageY) / pxPerMin;
@@ -65,11 +73,22 @@ export const startAxisDrag = (event: PointerEvent) => {
     updateDelta();
     frame = requestAnimationFrame(tick);
   };
-  frame = requestAnimationFrame(tick);
+
+  const activate = () => {
+    active = true;
+    if (isTouch) navigator.vibrate?.(20);
+    at = snapAt((clientY - body.getBoundingClientRect().top) / pxPerMin);
+    minDelta = shiftLimit(scheduledTasks.value, at);
+    startPageY = clientY + scrollY;
+    axisDrag.value = { at, delta: 0 };
+    frame = requestAnimationFrame(tick);
+  };
 
   const finish = (commit: boolean) => {
     controller.abort();
+    clearTimeout(longPressTimer);
     cancelAnimationFrame(frame);
+    if (!active) return;
     const delta = axisDrag.value?.delta ?? 0;
     axisDrag.value = null;
     if (commit) shiftFrom(at, delta);
@@ -80,7 +99,9 @@ export const startAxisDrag = (event: PointerEvent) => {
     (e) => {
       if (e.pointerId !== pointerId) return;
       clientY = e.clientY;
-      updateDelta();
+      if (active) updateDelta();
+      // Moving before the long-press completes means the user is scrolling
+      else if (Math.abs(clientY - downY) > TOUCH_SLOP) finish(false);
     },
     { signal: abortSignal }
   );
@@ -104,11 +125,23 @@ export const startAxisDrag = (event: PointerEvent) => {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && active) {
         e.preventDefault();
         finish(false);
       }
     },
     { signal: abortSignal }
   );
+
+  // Prevent the page scrolling once the drag is active
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (active) e.preventDefault();
+    },
+    { passive: false, signal: abortSignal }
+  );
+
+  if (isTouch) longPressTimer = setTimeout(activate, LONG_PRESS_MS);
+  else activate();
 };

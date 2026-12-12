@@ -58,8 +58,8 @@
 .axis {
   position: relative;
   cursor: ns-resize;
-  touch-action: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   user-select: none;
   border-radius: 8px;
   transition: background-color 0.15s;

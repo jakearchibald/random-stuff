@@ -141,8 +141,9 @@ const Schedule: FunctionalComponent = () => {
         <div
           class="axis"
           aria-hidden="true"
-          title="Drag down to add time from this point, or up to remove it"
+          title="Drag down to add time from this point, or up to remove it. Long-press first on touch screens."
           onPointerDown={startAxisDrag}
+          onContextMenu={(e) => e.preventDefault()}
         >
           {labels.map((m) => (
             <span key={m} class="axis-label" style={{ top: `${m * pxPerMin}px` }}>

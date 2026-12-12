@@ -95,17 +95,32 @@ effect(() => {
   notify(message);
 });
 
-/* ---------- Wake lock while running ---------- */
+/* ---------- Wake lock ---------- */
+
+const KEEP_SCREEN_ON_KEY = 'cooking-schedule-keep-screen-on';
+
+export const wakeLockSupported = 'wakeLock' in navigator;
+
+/** User preference: keep the screen on even when not running */
+export const keepScreenOn = signal(
+  localStorage.getItem(KEEP_SCREEN_ON_KEY) === 'true'
+);
+
+effect(() => {
+  localStorage.setItem(KEEP_SCREEN_ON_KEY, String(keepScreenOn.value));
+});
 
 let wakeLock: WakeLockSentinel | null = null;
 
+/** The screen is kept on while running, or always if the user asked */
 const shouldHoldWakeLock = () => {
+  if (keepScreenOn.value) return true;
   const run = state.value.run;
   return !!run && run.pausedAt === null;
 };
 
 const syncWakeLock = async () => {
-  if (!('wakeLock' in navigator)) return;
+  if (!wakeLockSupported) return;
   if (shouldHoldWakeLock() && document.visibilityState === 'visible') {
     if (wakeLock && !wakeLock.released) return;
     try {

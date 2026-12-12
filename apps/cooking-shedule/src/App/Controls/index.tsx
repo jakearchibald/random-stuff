@@ -23,7 +23,7 @@ import {
   undo,
   zoom,
 } from '../../state';
-import { primeAlerts } from '../../alerts';
+import { keepScreenOn, primeAlerts, wakeLockSupported } from '../../alerts';
 import {
   formatClock,
   formatCountdown,
@@ -256,6 +256,16 @@ const Controls: FunctionalComponent = () => {
         >
           Redo
         </button>
+        {wakeLockSupported && (
+          <button
+            class={`small screen-toggle ${keepScreenOn.value ? 'on' : ''}`}
+            aria-pressed={keepScreenOn.value}
+            title="Stop the screen dimming or locking. It always stays on while the schedule is running."
+            onClick={() => (keepScreenOn.value = !keepScreenOn.value)}
+          >
+            {keepScreenOn.value ? 'Screen stays on' : 'Keep screen on'}
+          </button>
+        )}
         <button class="small" onClick={share}>
           {shareStatus.value ?? 'Share link'}
         </button>
